@@ -37,7 +37,7 @@ NODE_ENV=production
 PORT=8081
 BASE_URL=https://files.influence-me.in
 UPLOAD_DIR=/opt/uploads
-API_KEYS=pahalfincorp:your_secure_key,influenceme:your_secure_key
+API_KEYS=influenceme:your_secure_key
 ```
 
 ### 3. Start with PM2

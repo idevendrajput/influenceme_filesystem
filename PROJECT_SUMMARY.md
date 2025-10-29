@@ -125,7 +125,7 @@ X-Project-Id: your_project_id
 ### **Configuring API Keys**
 In `.env`:
 ```env
-API_KEYS=pahalfincorp:pahal_key,influenceme:influence_key
+API_KEYS=influenceme:influence_key
 ```
 
 ---
@@ -160,7 +160,7 @@ Optimized: 400 KB (84% savings!)
 
 ```
 uploads/
-├── pahalfincorp/
+├── influenceme/
 │   ├── profile_images/
 │   │   ├── uuid-1.jpg
 │   │   └── uuid-2.png
@@ -251,17 +251,17 @@ curl http://localhost:8081/api/health
 # Upload file
 curl -X POST http://localhost:8081/api/upload \
   -H "X-API-Key: pahal_api_key_2025_secure_change_this" \
-  -H "X-Project-Id: pahalfincorp" \
+  -H "X-Project-Id: influenceme" \
   -F "file=@test-image.jpg" \
   -F "folder=test"
 
 # Download file (public)
-curl http://localhost:8081/api/file/pahalfincorp/test/[fileId].jpg --output downloaded.jpg
+curl http://localhost:8081/api/file/influenceme/test/[fileId].jpg --output downloaded.jpg
 
 # List files
 curl http://localhost:8081/api/files \
   -H "X-API-Key: pahal_api_key_2025_secure_change_this" \
-  -H "X-Project-Id: pahalfincorp"
+  -H "X-Project-Id: influenceme"
 ```
 
 ---

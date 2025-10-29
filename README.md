@@ -23,7 +23,7 @@ A standalone, reusable file storage service for all your applications. Built wit
 
 ```
 uploads/
-├── pahalfincorp/
+├── influenceme/
 │   ├── profile_images/
 │   │   ├── abc-123-def-456.jpg
 │   │   └── def-456-ghi-789.png
@@ -86,7 +86,7 @@ IMAGE_MAX_HEIGHT=1920
 
 # Security - API Keys (comma-separated)
 # Format: projectId:apiKey
-API_KEYS=pahalfincorp:pahal_key,influenceme:influence_key
+API_KEYS=influenceme:influence_key
 
 # Allowed File Types
 ALLOWED_IMAGE_TYPES=jpg,jpeg,png,webp,gif
@@ -120,7 +120,7 @@ Content-Type: multipart/form-data
 ```bash
 curl -X POST http://localhost:8081/api/upload \
   -H "X-API-Key: pahal_key" \
-  -H "X-Project-Id: pahalfincorp" \
+  -H "X-Project-Id: influenceme" \
   -F "file=@/path/to/image.jpg" \
   -F "folder=profile_images"
 ```
@@ -132,14 +132,14 @@ curl -X POST http://localhost:8081/api/upload \
   "message": "File uploaded successfully",
   "data": {
     "fileId": "abc-123-def-456",
-    "url": "http://localhost:8081/api/file/pahalfincorp/profile_images/abc-123-def-456.jpg",
-    "directUrl": "http://localhost:8081/uploads/pahalfincorp/profile_images/abc-123-def-456.jpg",
+    "url": "http://localhost:8081/api/file/influenceme/profile_images/abc-123-def-456.jpg",
+    "directUrl": "http://localhost:8081/uploads/influenceme/profile_images/abc-123-def-456.jpg",
     "fileName": "abc-123-def-456.jpg",
     "originalFileName": "image.jpg",
     "fileSize": 245678,
     "mimeType": "image/jpeg",
     "fileType": "IMAGE",
-    "projectId": "pahalfincorp",
+    "projectId": "influenceme",
     "folder": "profile_images",
     "uploadedAt": "2025-01-25T10:30:00.000Z",
     "optimized": true
@@ -168,7 +168,7 @@ Content-Type: multipart/form-data
 ```bash
 curl -X POST http://localhost:8081/api/upload/multiple \
   -H "X-API-Key: pahal_key" \
-  -H "X-Project-Id: pahalfincorp" \
+  -H "X-Project-Id: influenceme" \
   -F "files=@/path/to/image1.jpg" \
   -F "files=@/path/to/image2.jpg" \
   -F "folder=documents"
@@ -182,7 +182,7 @@ curl -X POST http://localhost:8081/api/upload/multiple \
 
 **Example:**
 ```
-http://localhost:8081/api/file/pahalfincorp/profile_images/abc-123-def-456.jpg
+http://localhost:8081/api/file/influenceme/profile_images/abc-123-def-456.jpg
 ```
 
 **Note:** This is a **public URL**. Anyone with the URL can access the file.
@@ -207,7 +207,7 @@ X-Project-Id: your_project_id
 ```bash
 curl -X DELETE "http://localhost:8081/api/file/delete?folder=profile_images&fileName=abc-123-def-456.jpg" \
   -H "X-API-Key: pahal_key" \
-  -H "X-Project-Id: pahalfincorp"
+  -H "X-Project-Id: influenceme"
 ```
 
 ---
@@ -232,7 +232,7 @@ Content-Type: multipart/form-data
 ```bash
 curl -X PUT http://localhost:8081/api/file/replace \
   -H "X-API-Key: pahal_key" \
-  -H "X-Project-Id: pahalfincorp" \
+  -H "X-Project-Id: influenceme" \
   -F "file=@/path/to/new_image.jpg" \
   -F "folder=profile_images" \
   -F "oldFileName=abc-123-def-456.jpg"
@@ -257,7 +257,7 @@ X-Project-Id: your_project_id
 ```bash
 curl -X GET "http://localhost:8081/api/files?folder=profile_images" \
   -H "X-API-Key: pahal_key" \
-  -H "X-Project-Id: pahalfincorp"
+  -H "X-Project-Id: influenceme"
 ```
 
 **Response:**
@@ -271,8 +271,8 @@ curl -X GET "http://localhost:8081/api/files?folder=profile_images" \
         "fileName": "abc-123-def-456.jpg",
         "fileSize": 245678,
         "mimeType": "image/jpeg",
-        "url": "http://localhost:8081/api/file/pahalfincorp/profile_images/abc-123-def-456.jpg",
-        "projectId": "pahalfincorp",
+        "url": "http://localhost:8081/api/file/influenceme/profile_images/abc-123-def-456.jpg",
+        "projectId": "influenceme",
         "folder": "profile_images",
         "lastModified": "2025-01-25T10:30:00.000Z"
       }
@@ -334,7 +334,7 @@ API_KEYS=project1:key1,project2:key2,project3:key3
 
 Just add to the comma-separated list:
 ```env
-API_KEYS=pahalfincorp:pahal_key,mynewproject:mynew_key
+API_KEYS=influenceme:influence_key,mynewproject:mynew_key
 ```
 
 ---
