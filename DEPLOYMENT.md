@@ -35,9 +35,9 @@ Update `.env` for production:
 ```env
 NODE_ENV=production
 PORT=8081
-BASE_URL=https://files.influence-me.in
+BASE_URL=https://files.jivbook.com
 UPLOAD_DIR=/opt/uploads
-API_KEYS=influenceme:your_secure_key
+API_KEYS=jivbook:your_secure_key
 ```
 
 ### 3. Start with PM2
@@ -88,7 +88,7 @@ Create `/etc/nginx/sites-available/filesystem`:
 ```nginx
 server {
     listen 80;
-    server_name files.influence-me.in;
+    server_name files.jivbook.com;
 
     # Maximum upload size
     client_max_body_size 500M;
@@ -136,7 +136,7 @@ sudo systemctl reload nginx
 sudo apt install certbot python3-certbot-nginx
 
 # Get SSL certificate
-sudo certbot --nginx -d files.influence-me.in
+sudo certbot --nginx -d files.jivbook.com
 
 # Auto-renewal is configured automatically
 # Test renewal
