@@ -10,7 +10,7 @@ A production-ready file storage microservice built with **Node.js, TypeScript, E
 
 ### **Location**
 ```
-/Users/devendrasingh/WebstormProjects/influenceme-new/filesystem_microservice
+/Users/devendrasingh/WebstormProjects/jivbook_all/filesystem_microservice
 ```
 
 ### **Key Features**
@@ -125,7 +125,7 @@ X-Project-Id: your_project_id
 ### **Configuring API Keys**
 In `.env`:
 ```env
-API_KEYS=influenceme:influence_key
+API_KEYS=jivbook:jivbook_key
 ```
 
 ---
@@ -160,7 +160,7 @@ Optimized: 400 KB (84% savings!)
 
 ```
 uploads/
-├── influenceme/
+├── jivbook/
 │   ├── profile_images/
 │   │   ├── uuid-1.jpg
 │   │   └── uuid-2.png
@@ -168,7 +168,7 @@ uploads/
 │   │   └── uuid-3.pdf
 │   └── videos/
 │       └── uuid-4.mp4
-└── influenceme/
+└── jivbook/
     ├── profiles/
     ├── campaigns/
     └── offers/
@@ -250,18 +250,18 @@ curl http://localhost:8081/api/health
 
 # Upload file
 curl -X POST http://localhost:8081/api/upload \
-  -H "X-API-Key: pahal_api_key_2025_secure_change_this" \
-  -H "X-Project-Id: influenceme" \
+  -H "X-API-Key: jivbook_api_key_2025_secure_change_this" \
+  -H "X-Project-Id: jivbook" \
   -F "file=@test-image.jpg" \
   -F "folder=test"
 
 # Download file (public)
-curl http://localhost:8081/api/file/influenceme/test/[fileId].jpg --output downloaded.jpg
+curl http://localhost:8081/api/file/jivbook/test/[fileId].jpg --output downloaded.jpg
 
 # List files
 curl http://localhost:8081/api/files \
-  -H "X-API-Key: pahal_api_key_2025_secure_change_this" \
-  -H "X-Project-Id: influenceme"
+  -H "X-API-Key: jivbook_api_key_2025_secure_change_this" \
+  -H "X-Project-Id: jivbook"
 ```
 
 ---
@@ -309,7 +309,7 @@ curl http://localhost:8081/api/files \
 
 5. **Setup SSL with Let's Encrypt**
    ```bash
-   sudo certbot --nginx -d files.influence-me.in
+   sudo certbot --nginx -d files.jivbook.com
    ```
 
 See **DEPLOYMENT.md** for complete deployment guide.
@@ -386,12 +386,12 @@ See **DEPLOYMENT.md** for complete deployment guide.
    - Configure SSL certificate
 
 3. **Setup subdomain**
-   - DNS: files.influence-me.in → server IP
+   - DNS: files.jivbook.com → server IP
    - Nginx configuration
    - SSL certificate
 
 4. **Integrate with applications**
-   - Update influenceme-new backend to use file service
+   - Update jivbook backend to use file service
    - Update mobile app file upload endpoints
    - Test file upload/download flows
 
