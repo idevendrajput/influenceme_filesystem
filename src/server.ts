@@ -22,7 +22,10 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Ensure upload directory exists
-const uploadDir = path.join(__dirname, '..', config.uploadDir);
+// Handle both absolute and relative paths
+const uploadDir = path.isAbsolute(config.uploadDir) 
+  ? config.uploadDir 
+  : path.join(__dirname, '..', config.uploadDir);
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
   console.log(`📁 Created upload directory: ${uploadDir}`);
