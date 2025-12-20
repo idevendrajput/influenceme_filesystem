@@ -31,12 +31,22 @@ export async function uploadFile(
 
   // Generate unique file ID
   const fileId = uuidv4();
-  const extension = fileValidation.getFileExtension(file.originalname);
+  let extension = fileValidation.getFileExtension(file.originalname);
+  
+  // Fix unusual extensions like "mp.4" -> "mp4"
+  if (extension === '4' && file.originalname.toLowerCase().includes('mp')) {
+    extension = 'mp4';
+  }
+  
   const fileName = `${fileId}.${extension}`;
   const fileType = fileValidation.determineFileType(extension);
 
+  // Resolve upload directory relative to project root (same as server.ts)
+  // __dirname in compiled code is dist/services, so we go up 2 levels
+  const uploadDir = path.join(__dirname, '..', '..', config.uploadDir);
+  
   // Create project and folder directories
-  const projectDir = path.join(config.uploadDir, projectId);
+  const projectDir = path.join(uploadDir, projectId);
   const folderDir = path.join(projectDir, folder);
 
   await ensureDirectory(folderDir);
@@ -67,6 +77,14 @@ export async function uploadFile(
   const downloadUrl = `${config.baseUrl}/api/file/${projectId}/${folder}/${fileName}`;
   const directUrl = `${config.baseUrl}/uploads/${projectId}/${folder}/${fileName}`;
 
+  // Determine MIME type - prioritize extension-based detection over multer's detection
+  // Multer sometimes doesn't detect video MIME types correctly
+  let mimeType = MimeTypes[extension];
+  if (!mimeType) {
+    // Fallback to multer's detection
+    mimeType = file.mimetype || 'application/octet-stream';
+  }
+
   return {
     fileId,
     url: downloadUrl,
@@ -74,7 +92,7 @@ export async function uploadFile(
     fileName,
     originalFileName: file.originalname,
     fileSize: finalSize,
-    mimeType: file.mimetype || MimeTypes[extension] || 'application/octet-stream',
+    mimeType,
     fileType,
     projectId,
     folder,
@@ -99,7 +117,11 @@ export async function uploadMultipleFiles(
  * Get file path
  */
 export function getFilePath(projectId: string, folder: string, fileName: string): string {
-  return path.join(config.uploadDir, projectId, folder, fileName);
+  // Resolve upload directory relative to project root
+  // __dirname in compiled code is dist/services, so we go up 2 levels to get to project root
+  // Then join with uploadDir (uploads) - same as server.ts does
+  const uploadDir = path.join(__dirname, '..', '..', config.uploadDir);
+  return path.join(uploadDir, projectId, folder, fileName);
 }
 
 /**
@@ -161,7 +183,13 @@ export async function replaceFile(
 
   // Extract file ID from old filename
   const fileId = oldFileName.substring(0, oldFileName.lastIndexOf('.'));
-  const extension = fileValidation.getFileExtension(file.originalname);
+  let extension = fileValidation.getFileExtension(file.originalname);
+  
+  // Fix unusual extensions like "mp.4" -> "mp4"
+  if (extension === '4' && file.originalname.toLowerCase().includes('mp')) {
+    extension = 'mp4';
+  }
+  
   const fileName = `${fileId}.${extension}`;
 
   // Validate file
@@ -169,8 +197,12 @@ export async function replaceFile(
 
   const fileType = fileValidation.determineFileType(extension);
 
+  // Resolve upload directory relative to project root (same as server.ts)
+  // __dirname in compiled code is dist/services, so we go up 2 levels
+  const uploadDir = path.join(__dirname, '..', '..', config.uploadDir);
+  
   // Create directories
-  const projectDir = path.join(config.uploadDir, projectId);
+  const projectDir = path.join(uploadDir, projectId);
   const folderDir = path.join(projectDir, folder);
 
   await ensureDirectory(folderDir);
@@ -197,6 +229,13 @@ export async function replaceFile(
   const downloadUrl = `${config.baseUrl}/api/file/${projectId}/${folder}/${fileName}`;
   const directUrl = `${config.baseUrl}/uploads/${projectId}/${folder}/${fileName}`;
 
+  // Determine MIME type - prioritize extension-based detection over multer's detection
+  let mimeType = MimeTypes[extension];
+  if (!mimeType) {
+    // Fallback to multer's detection
+    mimeType = file.mimetype || 'application/octet-stream';
+  }
+
   return {
     fileId,
     url: downloadUrl,
@@ -204,7 +243,7 @@ export async function replaceFile(
     fileName,
     originalFileName: file.originalname,
     fileSize: finalSize,
-    mimeType: file.mimetype || MimeTypes[extension] || 'application/octet-stream',
+    mimeType,
     fileType,
     projectId,
     folder,
@@ -220,9 +259,13 @@ export async function listFiles(
   projectId: string,
   folder: string | null = null
 ): Promise<FileListResponse> {
+  // Resolve upload directory relative to project root (same as server.ts)
+  // __dirname in compiled code is dist/services, so we go up 2 levels
+  const uploadDir = path.join(__dirname, '..', '..', config.uploadDir);
+  
   const basePath = folder
-    ? path.join(config.uploadDir, projectId, folder)
-    : path.join(config.uploadDir, projectId);
+    ? path.join(uploadDir, projectId, folder)
+    : path.join(uploadDir, projectId);
 
   try {
     await fs.access(basePath);

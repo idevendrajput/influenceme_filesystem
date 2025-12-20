@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import path from 'path';
 import * as fs from 'fs';
 import * as fileStorage from '../services/fileStorage';
-import { MimeTypes, AuthenticatedRequest } from '../types';
+import { MimeTypes, AuthenticatedRequest, Endpoints } from '../types';
 import { FileNotFoundException } from '../middleware/errorHandler';
 
 /**
@@ -111,7 +111,18 @@ export async function downloadFile(
   next: NextFunction
 ): Promise<void> {
   try {
-    const { projectId, folder, fileName } = req.params;
+    // Extract parameters from regex match groups
+    // Route pattern: /api/file/:projectId/:folderPath/:fileName
+    // Regex groups: [0]=full match, [1]=projectId, [2]=folderPath, [3]=fileName
+    const match = req.url.match(new RegExp(`^${Endpoints.FILE_DOWNLOAD}/([^/]+)/(.+)/([^/]+)$`));
+    
+    if (!match) {
+      throw new FileNotFoundException('Invalid file path format');
+    }
+    
+    const projectId = match[1];
+    const folder = match[2];
+    const fileName = match[3];
 
     const filePath = fileStorage.getFilePath(projectId, folder, fileName);
 
@@ -120,13 +131,52 @@ export async function downloadFile(
       throw new FileNotFoundException(`File not found: ${projectId}/${folder}/${fileName}`);
     }
 
-    // Get file extension and mime type
-    const extension = fileName.split('.').pop()?.toLowerCase() || '';
-    const mimeType = MimeTypes[extension] || 'application/octet-stream';
+    // Get file stats
+    const stats = fs.statSync(filePath);
+    const fileSize = stats.size;
 
-    // Send file
+    // Get file extension and mime type
+    // Handle cases like "mp.4" -> extract "4" and check if it's a known video extension
+    let extension = fileName.split('.').pop()?.toLowerCase() || '';
+    
+    // Special handling for unusual extensions like "mp.4" -> should be treated as "mp4"
+    if (extension === '4' && fileName.toLowerCase().includes('mp')) {
+      extension = 'mp4';
+    }
+    
+    const mimeType = MimeTypes[extension] || 'application/octet-stream';
+    const isVideo = mimeType.startsWith('video/');
+
+    // Set headers
     res.setHeader('Content-Type', mimeType);
-    res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Content-Length', fileSize);
+
+    // For videos, use inline disposition and support range requests for streaming
+    if (isVideo) {
+      res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
+      
+      // Handle Range requests for video streaming (required for HTML5 video players)
+      const range = req.headers.range;
+      if (range) {
+        const parts = range.replace(/bytes=/, '').split('-');
+        const start = parseInt(parts[0], 10);
+        const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+        const chunksize = (end - start) + 1;
+        const file = fs.createReadStream(filePath, { start, end });
+        
+        res.status(206); // Partial Content
+        res.setHeader('Content-Range', `bytes ${start}-${end}/${fileSize}`);
+        res.setHeader('Content-Length', chunksize);
+        
+        file.pipe(res);
+        return;
+      }
+    } else {
+      res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
+    }
+
+    // Send file (for non-range requests or non-videos)
     res.sendFile(path.resolve(filePath));
   } catch (error) {
     next(error);
@@ -260,4 +310,3 @@ export async function listFiles(
     next(error);
   }
 }
-
