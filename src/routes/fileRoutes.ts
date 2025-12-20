@@ -43,10 +43,13 @@ router.post(
 
 /**
  * Download file (public - no auth required)
- * URL: /api/file/:projectId/:folder/:fileName
+ * URL: /api/file/:projectId/:folderPath/:fileName
+ * Note: Using regex to match folders with slashes (e.g., posts/videos)
+ * The route pattern matches: /api/file/:projectId/:folderPath/:fileName
+ * where folderPath can contain slashes
  */
 router.get(
-  `${Endpoints.FILE_DOWNLOAD}/:projectId/:folder/:fileName`,
+  new RegExp(`^${Endpoints.FILE_DOWNLOAD}/([^/]+)/(.+)/([^/]+)$`),
   fileController.downloadFile
 );
 
