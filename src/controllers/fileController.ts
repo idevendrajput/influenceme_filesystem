@@ -1,9 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import path from 'path';
-import * as fs from 'fs';
 import * as fileStorage from '../services/fileStorage';
-import { MimeTypes, AuthenticatedRequest } from '../types';
-import { FileNotFoundException } from '../middleware/errorHandler';
+import { AuthenticatedRequest } from '../types';
+import config from '../config/config';
 
 /**
  * Health check
@@ -104,6 +102,7 @@ export async function uploadMultipleFiles(
 
 /**
  * Download file (Public - no auth required)
+ * Uses presigned URLs for efficiency if enabled, otherwise proxies through service
  */
 export async function downloadFile(
   req: Request,
@@ -113,21 +112,32 @@ export async function downloadFile(
   try {
     const { projectId, folder, fileName } = req.params;
 
-    const filePath = fileStorage.getFilePath(projectId, folder, fileName);
-
-    // Check if file exists
-    if (!fs.existsSync(filePath)) {
-      throw new FileNotFoundException(`File not found: ${projectId}/${folder}/${fileName}`);
+    // If presigned URLs are enabled, redirect to S3 directly (more efficient)
+    if (config.wasabi.usePresignedUrls) {
+      try {
+        const presignedUrl = await fileStorage.getPresignedUrl(projectId, folder, fileName);
+        res.redirect(presignedUrl);
+        return;
+      } catch (error) {
+        // Fall through to proxy method if presigned URL fails
+      }
     }
 
-    // Get file extension and mime type
-    const extension = fileName.split('.').pop()?.toLowerCase() || '';
-    const mimeType = MimeTypes[extension] || 'application/octet-stream';
+    // Otherwise, proxy the file through the service
+    const { stream, contentType, contentLength } = await fileStorage.getFileStream(
+      projectId,
+      folder,
+      fileName
+    );
 
-    // Send file
-    res.setHeader('Content-Type', mimeType);
+    // Set headers
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Length', contentLength.toString());
     res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
-    res.sendFile(path.resolve(filePath));
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+
+    // Stream file to response
+    stream.pipe(res);
   } catch (error) {
     next(error);
   }

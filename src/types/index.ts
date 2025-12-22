@@ -70,6 +70,14 @@ export interface Config {
     video: string[];
   };
   corsOrigins: string;
+  wasabi: {
+    accessKey: string;
+    secretKey: string;
+    bucket: string;
+    region: string;
+    endpoint: string;
+    usePresignedUrls: boolean;
+  };
 }
 
 export const MimeTypes: Record<string, string> = {

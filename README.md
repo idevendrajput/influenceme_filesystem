@@ -16,14 +16,30 @@ A standalone, reusable file storage service for all your applications. Built wit
 - ✅ **Configurable via environment variables**
 - ✅ **File size validation** (Image: 10MB, Document: 20MB, Video: 500MB)
 - ✅ **Built with Express & Sharp**
+- ✅ **Wasabi S3 integration** for cloud storage
+- ✅ **Memory-efficient streaming** for large files
+- ✅ **Presigned URL support** for direct S3 access
 
 ---
 
 ## 📁 File Organization
 
+Files are stored in Wasabi S3 with the following structure:
+
 ```
-uploads/
-├── influenceme/
+bucket/
+├── projectId/
+│   ├── folder/
+│   │   ├── fileId.extension
+│   │   └── ...
+│   └── ...
+└── ...
+```
+
+Example:
+```
+jivbook-files/
+├── jivbook/
 │   ├── profile_images/
 │   │   ├── abc-123-def-456.jpg
 │   │   └── def-456-ghi-789.png
@@ -31,11 +47,7 @@ uploads/
 │   │   └── doc-123-456.pdf
 │   └── videos/
 │       └── vid-789-012.mp4
-├── influenceme/
-│   ├── profiles/
-│   └── campaigns/
-└── project3/
-    └── files/
+└── ...
 ```
 
 ---
@@ -70,8 +82,16 @@ PORT=8081
 NODE_ENV=development
 
 # Storage Configuration
-UPLOAD_DIR=uploads
+UPLOAD_DIR=uploads  # Not used with S3, kept for compatibility
 BASE_URL=http://localhost:8081
+
+# Wasabi S3 Configuration
+WASABI_ACCESS_KEY=R0TR041FP6FI37KT76P8
+WASABI_SECRET_KEY=cCKETIgvzZ6CGRvARmJ7BsqOtrCcWNbTAbgevTwz
+WASABI_BUCKET=jivbook-files
+WASABI_REGION=us-east-1
+WASABI_ENDPOINT=https://s3.wasabisys.com
+WASABI_USE_PRESIGNED_URLS=false  # Set to true for direct S3 downloads (more efficient)
 
 # File Size Limits (in bytes)
 MAX_IMAGE_SIZE=10485760        # 10 MB
@@ -119,7 +139,7 @@ Content-Type: multipart/form-data
 **Example (cURL):**
 ```bash
 curl -X POST http://localhost:8081/api/upload \
-  -H "X-API-Key: pahal_key" \
+  -H "X-API-Key: jivbook_key" \
   -H "X-Project-Id: influenceme" \
   -F "file=@/path/to/image.jpg" \
   -F "folder=profile_images"
@@ -167,7 +187,7 @@ Content-Type: multipart/form-data
 **Example (cURL):**
 ```bash
 curl -X POST http://localhost:8081/api/upload/multiple \
-  -H "X-API-Key: pahal_key" \
+  -H "X-API-Key: jivbook_key" \
   -H "X-Project-Id: influenceme" \
   -F "files=@/path/to/image1.jpg" \
   -F "files=@/path/to/image2.jpg" \
@@ -206,7 +226,7 @@ X-Project-Id: your_project_id
 **Example (cURL):**
 ```bash
 curl -X DELETE "http://localhost:8081/api/file/delete?folder=profile_images&fileName=abc-123-def-456.jpg" \
-  -H "X-API-Key: pahal_key" \
+  -H "X-API-Key: jivbook_key" \
   -H "X-Project-Id: influenceme"
 ```
 
@@ -231,7 +251,7 @@ Content-Type: multipart/form-data
 **Example (cURL):**
 ```bash
 curl -X PUT http://localhost:8081/api/file/replace \
-  -H "X-API-Key: pahal_key" \
+  -H "X-API-Key: jivbook_key" \
   -H "X-Project-Id: influenceme" \
   -F "file=@/path/to/new_image.jpg" \
   -F "folder=profile_images" \
@@ -256,7 +276,7 @@ X-Project-Id: your_project_id
 **Example (cURL):**
 ```bash
 curl -X GET "http://localhost:8081/api/files?folder=profile_images" \
-  -H "X-API-Key: pahal_key" \
+  -H "X-API-Key: jivbook_key" \
   -H "X-Project-Id: influenceme"
 ```
 

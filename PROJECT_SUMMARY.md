@@ -250,7 +250,7 @@ curl http://localhost:8081/api/health
 
 # Upload file
 curl -X POST http://localhost:8081/api/upload \
-  -H "X-API-Key: pahal_api_key_2025_secure_change_this" \
+  -H "X-API-Key: jivbook_api_key_2025_secure_change_this" \
   -H "X-Project-Id: influenceme" \
   -F "file=@test-image.jpg" \
   -F "folder=test"
@@ -260,7 +260,7 @@ curl http://localhost:8081/api/file/influenceme/test/[fileId].jpg --output downl
 
 # List files
 curl http://localhost:8081/api/files \
-  -H "X-API-Key: pahal_api_key_2025_secure_change_this" \
+  -H "X-API-Key: jivbook_api_key_2025_secure_change_this" \
   -H "X-Project-Id: influenceme"
 ```
 

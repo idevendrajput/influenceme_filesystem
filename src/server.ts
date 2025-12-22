@@ -1,8 +1,6 @@
 import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
-import path from 'path';
-import fs from 'fs';
 import config from './config/config';
 import { Endpoints } from './types';
 import fileRoutes from './routes/fileRoutes';
@@ -21,15 +19,8 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Ensure upload directory exists
-const uploadDir = path.join(__dirname, '..', config.uploadDir);
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-  console.log(`📁 Created upload directory: ${uploadDir}`);
-}
-
-// Serve static files from uploads directory (for direct URL access)
-app.use('/uploads', express.static(uploadDir));
+// Note: Files are now stored in Wasabi S3, not local filesystem
+// Static file serving removed - files are served via S3
 
 // Routes
 app.use(Endpoints.START_NODE, fileRoutes);
@@ -64,7 +55,7 @@ app.listen(PORT, () => {
   console.log('  📦 FILE STORAGE MICROSERVICE (TypeScript)');
   console.log('═══════════════════════════════════════════════════════════');
   console.log(`  🚀 Server running on: ${config.baseUrl}`);
-  console.log(`  📁 Upload directory: ${uploadDir}`);
+  console.log(`  ☁️  Storage: Wasabi S3 (${config.wasabi.bucket})`);
   console.log(`  🌍 Environment: ${config.nodeEnv}`);
   console.log(`  🔐 API Keys configured: ${Object.keys(config.apiKeys).length}`);
   console.log(

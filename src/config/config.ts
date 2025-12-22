@@ -57,6 +57,21 @@ const config: Config = {
 
   // CORS Configuration
   corsOrigins: process.env.CORS_ORIGINS || '*',
+
+  // Wasabi S3 Configuration
+  wasabi: {
+    accessKey: process.env.WASABI_ACCESS_KEY || 'R0TR041FP6FI37KT76P8',
+    secretKey: process.env.WASABI_SECRET_KEY || 'cCKETIgvzZ6CGRvARmJ7BsqOtrCcWNbTAbgevTwz',
+    bucket: process.env.WASABI_BUCKET || 'jivbook-files',
+    region: process.env.WASABI_REGION || 'ap-southeast-1',
+    // Use region-specific endpoint - required for Wasabi
+    // If endpoint is not provided, construct it from region
+    endpoint: process.env.WASABI_ENDPOINT || (() => {
+      const region = process.env.WASABI_REGION || 'ap-southeast-1';
+      return `https://s3.${region}.wasabisys.com`;
+    })(),
+    usePresignedUrls: process.env.WASABI_USE_PRESIGNED_URLS === 'true', // Default to false for compatibility
+  },
 };
 
 export default config;
