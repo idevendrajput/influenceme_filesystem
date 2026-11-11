@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import path from 'path';
 import * as fs from 'fs';
+import * as objectStore from '../services/objectStore';
 import * as fileStorage from '../services/fileStorage';
 import { MimeTypes, AuthenticatedRequest, Endpoints } from '../types';
 import { FileNotFoundException } from '../middleware/errorHandler';
@@ -125,6 +126,13 @@ export async function downloadFile(
     const fileName = match[3];
 
     const filePath = fileStorage.getFilePath(projectId, folder, fileName);
+
+    // Object storage: files live in R2 — send the client to the public URL.
+    // (Files still on local disk from before the switch keep being served below.)
+    if (objectStore.enabled && !fs.existsSync(filePath)) {
+      res.redirect(301, objectStore.publicUrlFor(objectStore.keyFor(projectId, folder, fileName)));
+      return;
+    }
 
     // Check if file exists
     if (!fs.existsSync(filePath)) {

@@ -5,6 +5,7 @@ import config from '../config/config';
 import { MimeTypes, FileType, FileUploadResponse, FileListResponse, FileInfo } from '../types';
 import * as fileValidation from './fileValidation';
 import * as imageOptimization from './imageOptimization';
+import * as objectStore from './objectStore';
 import { FileNotFoundException, FileStorageError } from '../middleware/errorHandler';
 
 /**
@@ -16,6 +17,23 @@ async function ensureDirectory(dirPath: string): Promise<void> {
   } catch (error) {
     await fs.mkdir(dirPath, { recursive: true });
   }
+}
+
+/** Extension-based MIME first (multer misdetects some videos), then multer's. */
+function mimeOf(extension: string, file: Express.Multer.File): string {
+  return MimeTypes[extension] || file.mimetype || 'application/octet-stream';
+}
+
+/** Public URLs for a stored file: the CDN/R2 URL when object storage is on. */
+export function urlsFor(projectId: string, folder: string, fileName: string): { downloadUrl: string; directUrl: string } {
+  if (objectStore.enabled) {
+    const u = objectStore.publicUrlFor(objectStore.keyFor(projectId, folder, fileName));
+    return { downloadUrl: u, directUrl: u };
+  }
+  return {
+    downloadUrl: `${config.baseUrl}/api/file/${projectId}/${folder}/${fileName}`,
+    directUrl: `${config.baseUrl}/uploads/${projectId}/${folder}/${fileName}`,
+  };
 }
 
 /**
@@ -49,7 +67,7 @@ export async function uploadFile(
   const projectDir = path.join(uploadDir, projectId);
   const folderDir = path.join(projectDir, folder);
 
-  await ensureDirectory(folderDir);
+  if (!objectStore.enabled) await ensureDirectory(folderDir);
 
   // Target file path
   const filePath = path.join(folderDir, fileName);
@@ -67,23 +85,17 @@ export async function uploadFile(
       optimized = file.size > optimizedBuffer.length;
     }
 
-    // Write file to disk
-    await fs.writeFile(filePath, fileBuffer);
+    if (objectStore.enabled) {
+      await objectStore.put(objectStore.keyFor(projectId, folder, fileName), fileBuffer, mimeOf(extension, file));
+    } else {
+      await fs.writeFile(filePath, fileBuffer);
+    }
   } catch (error: any) {
     throw new FileStorageError(`Failed to store file: ${error.message}`);
   }
 
-  // Generate URLs
-  const downloadUrl = `${config.baseUrl}/api/file/${projectId}/${folder}/${fileName}`;
-  const directUrl = `${config.baseUrl}/uploads/${projectId}/${folder}/${fileName}`;
-
-  // Determine MIME type - prioritize extension-based detection over multer's detection
-  // Multer sometimes doesn't detect video MIME types correctly
-  let mimeType = MimeTypes[extension];
-  if (!mimeType) {
-    // Fallback to multer's detection
-    mimeType = file.mimetype || 'application/octet-stream';
-  }
+  const { downloadUrl, directUrl } = urlsFor(projectId, folder, fileName);
+  const mimeType = mimeOf(extension, file);
 
   return {
     fileId,
@@ -132,6 +144,7 @@ export async function fileExists(
   folder: string,
   fileName: string
 ): Promise<boolean> {
+  if (objectStore.enabled) return objectStore.exists(objectStore.keyFor(projectId, folder, fileName));
   const filePath = getFilePath(projectId, folder, fileName);
   try {
     await fs.access(filePath);
@@ -149,6 +162,19 @@ export async function deleteFile(
   folder: string,
   fileName: string
 ): Promise<boolean> {
+  if (objectStore.enabled) {
+    const key = objectStore.keyFor(projectId, folder, fileName);
+    if (!(await objectStore.exists(key))) {
+      throw new FileNotFoundException(`File not found: ${projectId}/${folder}/${fileName}`);
+    }
+    try {
+      await objectStore.remove(key);
+      return true;
+    } catch (error: any) {
+      throw new FileStorageError(`Failed to delete file: ${error.message}`);
+    }
+  }
+
   const filePath = getFilePath(projectId, folder, fileName);
 
   try {
@@ -205,7 +231,7 @@ export async function replaceFile(
   const projectDir = path.join(uploadDir, projectId);
   const folderDir = path.join(projectDir, folder);
 
-  await ensureDirectory(folderDir);
+  if (!objectStore.enabled) await ensureDirectory(folderDir);
 
   const filePath = path.join(folderDir, fileName);
 
@@ -221,20 +247,17 @@ export async function replaceFile(
       optimized = file.size > optimizedBuffer.length;
     }
 
-    await fs.writeFile(filePath, fileBuffer);
+    if (objectStore.enabled) {
+      await objectStore.put(objectStore.keyFor(projectId, folder, fileName), fileBuffer, mimeOf(extension, file));
+    } else {
+      await fs.writeFile(filePath, fileBuffer);
+    }
   } catch (error: any) {
     throw new FileStorageError(`Failed to replace file: ${error.message}`);
   }
 
-  const downloadUrl = `${config.baseUrl}/api/file/${projectId}/${folder}/${fileName}`;
-  const directUrl = `${config.baseUrl}/uploads/${projectId}/${folder}/${fileName}`;
-
-  // Determine MIME type - prioritize extension-based detection over multer's detection
-  let mimeType = MimeTypes[extension];
-  if (!mimeType) {
-    // Fallback to multer's detection
-    mimeType = file.mimetype || 'application/octet-stream';
-  }
+  const { downloadUrl, directUrl } = urlsFor(projectId, folder, fileName);
+  const mimeType = mimeOf(extension, file);
 
   return {
     fileId,
@@ -259,6 +282,26 @@ export async function listFiles(
   projectId: string,
   folder: string | null = null
 ): Promise<FileListResponse> {
+  if (objectStore.enabled) {
+    const prefix = folder ? `${projectId}/${folder}/` : `${projectId}/`;
+    const objects = await objectStore.list(prefix);
+    const files: FileInfo[] = objects.map((o) => {
+      const parts = o.key.split('/');
+      const name = parts[parts.length - 1];
+      const ext = fileValidation.getFileExtension(name);
+      return {
+        fileName: name,
+        fileSize: o.size,
+        mimeType: MimeTypes[ext] || 'application/octet-stream',
+        url: objectStore.publicUrlFor(o.key),
+        projectId,
+        folder: parts.slice(1, -1).join('/'),
+        lastModified: o.lastModified.toISOString(),
+      };
+    });
+    return { files, totalFiles: files.length, totalSize: files.reduce((a, f) => a + f.fileSize, 0) };
+  }
+
   // Resolve upload directory relative to project root (same as server.ts)
   // __dirname in compiled code is dist/services, so we go up 2 levels
   const uploadDir = path.join(__dirname, '..', '..', config.uploadDir);

@@ -1,4 +1,5 @@
 import express from 'express';
+import * as objectStore from './services/objectStore';
 import cors from 'cors';
 import morgan from 'morgan';
 import path from 'path';
@@ -68,6 +69,7 @@ app.listen(PORT, () => {
   console.log('═══════════════════════════════════════════════════════════');
   console.log(`  🚀 Server running on: ${config.baseUrl}`);
   console.log(`  📁 Upload directory: ${uploadDir}`);
+  console.log(`  ☁️  Storage: ${objectStore.describe()}`);
   console.log(`  🌍 Environment: ${config.nodeEnv}`);
   console.log(`  🔐 API Keys configured: ${Object.keys(config.apiKeys).length}`);
   console.log(
